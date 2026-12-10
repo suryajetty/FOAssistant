@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F&O Trading Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#142238;--line:#293b55;--muted:#9aabc2;--green:#24c99a;--red:#ff667d;--amber:#f4c15d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf3fb;font:14px system-ui,Segoe UI,Arial}.wrap{max-width:1180px;margin:auto;padding:24px}.top,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.metric{font-size:25px;font-weight:750;margin-top:7px}.muted{color:var(--muted)}.tag{border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--muted)}.ok{color:var(--green)}.bad{color:var(--red)}label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}select,input,button{padding:11px 13px;border-radius:9px;border:1px solid var(--line);background:#0c1728;color:#edf3fb}button{background:#1bba8d;color:#06231b;font-weight:750;cursor:pointer}.notice{background:#0c1728;border:1px solid var(--line);padding:12px;border-radius:10px;color:var(--muted)}.bull{color:var(--green)}.bear{color:var(--red)}iframe{width:100%;height:520px;border:0;border-radius:12px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;min-width:0}.formgrid input,.formgrid select{width:100%;min-width:0}@media(max-width:600px){.wrap{padding:13px}}
+</style></head><body><main class="wrap">
+<header class="top"><div><div class="muted">FREE-FIRST · PAPER RESEARCH MODE</div><h1>F&O Trading Assistant</h1></div><div id="status" class="tag">Starting…</div></header>
+<div class="notice"><b>Data disclaimer:</b> Public Yahoo Finance fallback data may be delayed, incomplete or unavailable. It is not an authorized real-time NSE feed. TradingView is used for chart visualization, not automated quote extraction. Verify all values with a licensed live source before trading.</div>
+<div class="grid">
+<div class="card"><div class="muted">Trading capital</div><div class="metric">₹30,000</div></div>
+<div class="card"><div class="muted">Risk per trade</div><div class="metric">₹600–₹900</div></div>
+<div class="card"><div class="muted">Daily loss limit</div><div class="metric">₹1,200</div></div>
+<div class="card"><div class="muted">Cash reserve</div><div class="metric">₹10,000</div></div></div>
+<section class="card"><div class="row"><h2>Market overview</h2><button id="refresh">Refresh public data</button></div><div class="grid" id="market"><div class="notice">Loading market data…</div></div><p class="muted" id="updated"></p></section>
+<section class="card"><div class="row"><h2>Technical analysis</h2><div class="row"><select id="under"><option>NIFTY</option><option>BANKNIFTY</option></select><select id="interval"><option value="5m">5 minute</option><option value="15m">15 minute</option><option value="1d">Daily</option></select><button id="analyze">Analyze</button></div></div><div id="analysis" class="notice">Select an index and analyze available candles.</div></section>
+<section class="card"><h2>TradingView chart</h2><div id="tv" class="notice">Chart loads from TradingView's public widget. Data availability and exchange delay depend on TradingView.</div></section>
+<section class="card"><h2>Position sizing calculator</h2><div class="formgrid">
+<div><label>Entry price</label><input id="entry" type="number" min="0" step="0.05" placeholder="e.g. 120"></div>
+<div><label>Stop price</label><input id="stop" type="number" min="0" step="0.05" placeholder="e.g. 105"></div>
+<div><label>Risk ₹ (max 900)</label><input id="risk" type="number" value="750" min="1" max="900"></div>
+<div><label>Lot size</label><input id="lot" type="number" value="1" min="1"></div>
+<div style="align-self:end"><button id="calc">Calculate</button></div></div><p id="riskout" class="notice">For option trades, enter the option premium and premium stop price. Confirm the current exchange lot size and margin independently.</p></section>
+
+<section class="card"><div class="row"><h2>Six-role trading workflow</h2><button id="runagents">Run research workflow</button><button id="approveagents" disabled>Approve &amp; arm paper trade</button></div>
+<p class="muted">Inspired by your reference. These are six auditable software roles, not six connected AI services. Paper-only; no orders are sent.</p>
+<div id="agentresult" class="notice">Run the workflow after market data is available.</div><div id="agents" class="grid"></div></section>
+
+<section class="card"><h2>Groww broker</h2><p id="groww" class="notice">Checking optional configuration…</p><div class="tag">Order placement disabled · Manual execution only</div></section>
+
+<section class="card"><div class="row"><h2>Paper trading journal</h2><button id="paperrefresh">Refresh journal</button></div>
+<div id="papersummary" class="notice">Paper-only mode. No broker orders.</div>
+<p class="muted">Arm a reviewed underlying-index paper plan. Quantity is index units, not an options lot.</p>
+<div class="formgrid">
+<div><label>Underlying</label><select id="pu"><option>NIFTY</option><option>BANKNIFTY</option></select></div>
+<div><label>Side</label><select id="ps"><option>LONG</option><option>SHORT</option></select></div>
+<div><label>Trigger</label><input id="pt" type="number" step="0.05"></div>
+<div><label>Worst entry</label><input id="pm" type="number" step="0.05"></div>
+<div><label>Stop</label><input id="pstop" type="number" step="0.05"></div>
+<div><label>Target</label><input id="ptarget" type="number" step="0.05"></div>
+<div><label>Quantity (units)</label><input id="pq" type="number" value="1" min="0.01" step="0.01"></div>
+<div style="align-self:end"><button id="paperarm">Arm paper plan</button></div></div>
+<div id="paperlist" class="notice">No journal loaded.</div></section>
+
+<footer class="muted">This is a development and paper-research tool, not a guaranteed trading signal service. No orders are placed. Past performance and technical indicators do not guarantee outcomes.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),fmt=x=>x==null?"—":Number(x).toLocaleString("en-IN",{maximumFractionDigits:2});
+async function api(url,opts){const r=await fetch(url,opts);const d=await r.json();if(!r.ok)throw Error(d.detail||"Request failed");return d}
+async function loadMarket(){ $("market").innerHTML="";const d=await api("/api/market");for(const k of ["NIFTY","BANKNIFTY","INDIA_VIX"]){const v=d[k]||{};const el=document.createElement("div");el.className="card";el.innerHTML=`<div class="muted">${k.replace("_"," ")}</div><div class="metric">${v.price==null?"—":fmt(v.price)}</div><div class="muted">${v.error||v.data_status||""}</div><small class="muted">${v.timestamp||""}</small>`;$("market").append(el)}$("updated").textContent="Source: Yahoo Finance public fallback · indicative, not exchange-live."}
+async function loadStatus(){const d=await api("/api/status");$("status").textContent="Application running · paper research";$("status").className="tag ok";$("groww").textContent=`Groww: ${d.groww.mode}. ${d.groww.message} Orders are disabled.`}
+async function analyze(){ $("analysis").textContent="Loading candles and calculating indicators…";const d=await api(`/api/analysis?underlying=${$("under").value}&interval=${$("interval").value}`);const a=d.analysis||{};$("analysis").innerHTML=`<b class="${a.bias==="BULLISH"?"bull":a.bias==="BEARISH"?"bear":""}">${a.bias||"WAIT"}</b><p>${a.reason||""}</p><p>Latest close: ${fmt(d.latest?.close)} · EMA9: ${fmt(d.latest?.ema9)} · EMA21: ${fmt(d.latest?.ema21)} · RSI14: ${fmt(d.latest?.rsi14)} · VWAP: ${fmt(d.latest?.vwap)}</p><p>${a.note||"No trade setup."}</p><small>${d.candles_count} candles · ${d.data_status}</small>`}
+function loadTV(){const sym=$("under").value==="NIFTY"?"NSE:NIFTY":"NSE:BANKNIFTY";const int=$("interval").value==="1d"?"D":$("interval").value==="15m"?"15":"5";$("tv").innerHTML=`<iframe title="TradingView chart" src="https://www.tradingview.com/widgetembed/?symbol=${encodeURIComponent(sym)}&interval=${int}&theme=dark&style=1&locale=en&hide_top_toolbar=false&allow_symbol_change=false" loading="lazy"></iframe>`}
+$("refresh").onclick=()=>loadMarket().catch(e=>$("market").textContent=e.message);$("analyze").onclick=()=>analyze().catch(e=>$("analysis").textContent=e.message);$("under").onchange=loadTV;$("interval").onchange=loadTV;
+$("calc").onclick=async()=>{try{const d=await api("/api/risk/calculate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({capital:30000,risk_amount:Number($("risk").value),entry:Number($("entry").value),stop:Number($("stop").value),lot_size:Number($("lot").value),reserve:10000})});$("riskout").textContent=`Quantity: ${d.quantity} (${d.lots} lots) · Estimated risk: ₹${fmt(d.estimated_risk)} · Notional: ₹${fmt(d.estimated_notional)}. ${d.warning}`}catch(e){$("riskout").textContent=e.message}};
+
+let latestWorkflow=null;
+async function runAgents(){
+ $("agentresult").textContent="Running six-role workflow…";$("agents").innerHTML="";
+ const d=await api(`/api/workflow?underlying=${$("under").value}&interval=${$("interval").value}`);
+ latestWorkflow=d;const p=d.plan;$('approveagents').disabled=!p;
+ $("agentresult").textContent=p
+ ? `${d.workflow_status.toUpperCase()} · ${d.market_bias} | ${p.side} | Trigger ${fmt(p.trigger)} | Max entry ${fmt(p.worst_acceptable_entry)} | Stop ${fmt(p.stop)} | Target ${fmt(p.target)} (2R) | Expires ${p.entry_expiry} | Time stop ${p.time_stop_bars} bars`
+ : `${d.workflow_status.toUpperCase()}: ${d.reason||"No valid setup."}`;
+ for(const a of d.agents){const el=document.createElement("div");el.className="card";
+ el.innerHTML=`<b>${a.agent}</b><p>${a.status}</p><small class="muted">${a.summary}</small>`;$("agents").append(el)}
+}
+$("runagents").onclick=()=>runAgents().catch(e=>$("agentresult").textContent=e.message);
+$("approveagents").onclick=async()=>{try{const d=await api("/api/paper/approve-workflow",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({underlying:$("under").value,interval:$("interval").value})});$("agentresult").textContent=`Approved and armed: ${d.trade.id}`;await refreshPaper()}catch(e){$("agentresult").textContent=e.message}};
+
+
+async function refreshPaper(){
+ const s=await api("/api/paper/summary");const mon=await api("/api/paper/monitor");$("papersummary").textContent=`Counts: ${JSON.stringify(s.counts)} · Realized P&L ₹${fmt(s.realized_pnl)} · ${s.mode} · Monitor ${mon.running?"running":"starting"} · ${mon.last_check||"waiting"}${mon.last_error?" · "+mon.last_error:""}`;
+ const rows=await api("/api/paper/trades");$("paperlist").innerHTML="";
+ if(!rows.length){$("paperlist").textContent="No paper trades yet.";return}
+ for(const t of rows){const el=document.createElement("div");el.className="card";
+ el.innerHTML=`<b>${t.id} · ${t.underlying} ${t.side} · ${t.status}</b><p>Trigger ${fmt(t.trigger)} · Max entry ${fmt(t.max_entry)} · Stop ${fmt(t.stop)} · Target ${fmt(t.target)}</p><p>Filled ${fmt(t.filled)} / ${fmt(t.quantity)} · Avg ${fmt(t.avg_entry)} · P&L ₹${fmt(t.pnl)}</p>`;
+ if(t.status==="ARMED"){const b=document.createElement("button");b.textContent="Cancel";b.onclick=async()=>{await api(`/api/paper/trades/${t.id}/cancel`,{method:"POST"});refreshPaper()};el.append(b)}
+ if(t.status==="OPEN"){const i=document.createElement("input");i.type="number";i.placeholder="Exit price";const b=document.createElement("button");b.textContent="Record exit";b.onclick=async()=>{try{await api(`/api/paper/trades/${t.id}/close`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({price:Number(i.value)})});refreshPaper()}catch(e){alert(e.message)}};el.append(i,b)}
+ $("paperlist").append(el)}
+}
+$("paperrefresh").onclick=()=>refreshPaper().catch(e=>$("papersummary").textContent=e.message);
+$("paperarm").onclick=async()=>{try{await api("/api/paper/trades",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({underlying:$("pu").value,side:$("ps").value,trigger:Number($("pt").value),max_entry:Number($("pm").value),stop:Number($("pstop").value),target:Number($("ptarget").value),quantity:Number($("pq").value),max_bars:12,entry_expiry_bars:1})});refreshPaper()}catch(e){alert(e.message)}};
+refreshPaper().catch(()=>{});
+
+loadStatus().catch(e=>$("status").textContent=e.message);loadMarket().catch(e=>$("market").textContent=e.message);loadTV();
+</script></body></html>

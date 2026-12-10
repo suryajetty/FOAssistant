@@ -228,3 +228,27 @@ def approve_workflow(payload: dict = Body(...)):
   return {"trade":t,"workflow":w,"message":"Approved and armed for paper monitoring only."}
  except HTTPException: raise
  except Exception as ex: raise HTTPException(502,f"Approval failed: {type(ex).__name__}: {ex}")
+
+
+@app.get("/api/backtest")
+def historical_backtest(
+    underlying: str = Query("NIFTY", pattern="^(NIFTY|BANKNIFTY)$"),
+    interval: str = Query("5m", pattern="^(5m|15m|1d)$"),
+    initial_capital: float = Query(30000, gt=0),
+):
+    """Historical underlying-index simulation; does not backtest option premiums."""
+    from backend.backtesting.engine import run_backtest
+    try:
+        history = get_candles(underlying, interval)
+        result = run_backtest(history, initial_capital)
+        return {
+            "underlying": underlying,
+            "interval": interval,
+            "data_source": "Yahoo Finance public fallback",
+            "data_status": "indicative/delayed; verify independently",
+            **result,
+        }
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except Exception as exc:
+        raise HTTPException(502, f"Backtest unavailable: {type(exc).__name__}: {exc}")

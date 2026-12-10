@@ -14,6 +14,10 @@
 <div class="card"><div class="muted">Cash reserve</div><div class="metric">₹10,000</div></div></div>
 <section class="card"><div class="row"><h2>Market overview</h2><button id="refresh">Refresh public data</button></div><div class="grid" id="market"><div class="notice">Loading market data…</div></div><p class="muted" id="updated"></p></section>
 <section class="card"><div class="row"><h2>Technical analysis</h2><div class="row"><select id="under"><option>NIFTY</option><option>BANKNIFTY</option></select><select id="interval"><option value="5m">5 minute</option><option value="15m">15 minute</option><option value="1d">Daily</option></select><button id="analyze">Analyze</button></div></div><div id="analysis" class="notice">Select an index and analyze available candles.</div></section>
+<section class="card"><div class="row"><h2>Historical backtest</h2><button id="runbacktest">Run backtest</button></div>
+<p class="muted">Underlying-index points simulation only. This is not CE/PE premium performance and excludes brokerage, taxes, slippage and spread.</p>
+<div class="grid" id="backtestmetrics"><div class="notice">Choose an index and interval, then run the backtest.</div></div>
+<div id="backteststatus" class="muted"></div><div id="backtesttrades"></div></section>
 <section class="card"><h2>TradingView chart</h2><div id="tv" class="notice">Chart loads from TradingView's public widget. Data availability and exchange delay depend on TradingView.</div></section>
 <section class="card"><h2>Position sizing calculator</h2><div class="formgrid">
 <div><label>Entry price</label><input id="entry" type="number" min="0" step="0.05" placeholder="e.g. 120"></div>
@@ -51,6 +55,21 @@ async function loadMarket(){ $("market").innerHTML="";const d=await api("/api/ma
 async function loadStatus(){const d=await api("/api/status");$("status").textContent="Application running · paper research";$("status").className="tag ok";$("groww").textContent=`Groww: ${d.groww.mode}. ${d.groww.message} Orders are disabled.`}
 async function analyze(){ $("analysis").textContent="Loading candles and calculating indicators…";const d=await api(`/api/analysis?underlying=${$("under").value}&interval=${$("interval").value}`);const a=d.analysis||{};$("analysis").innerHTML=`<b class="${a.bias==="BULLISH"?"bull":a.bias==="BEARISH"?"bear":""}">${a.bias||"WAIT"}</b><p>${a.reason||""}</p><p>Latest close: ${fmt(d.latest?.close)} · EMA9: ${fmt(d.latest?.ema9)} · EMA21: ${fmt(d.latest?.ema21)} · RSI14: ${fmt(d.latest?.rsi14)} · VWAP: ${fmt(d.latest?.vwap)}</p><p>${a.note||"No trade setup."}</p><small>${d.candles_count} candles · ${d.data_status}</small>`}
 function loadTV(){const sym=$("under").value==="NIFTY"?"NSE:NIFTY":"NSE:BANKNIFTY";const int=$("interval").value==="1d"?"D":$("interval").value==="15m"?"15":"5";$("tv").innerHTML=`<iframe title="TradingView chart" src="https://www.tradingview.com/widgetembed/?symbol=${encodeURIComponent(sym)}&interval=${int}&theme=dark&style=1&locale=en&hide_top_toolbar=false&allow_symbol_change=false" loading="lazy"></iframe>`}
+async function runBacktest(){
+ $("backteststatus").textContent="Loading historical candles and running simulation…";
+ $("backtestmetrics").innerHTML="";$("backtesttrades").innerHTML="";
+ try{
+  const d=await api(`/api/backtest?underlying=${$("under").value}&interval=${$("interval").value}&initial_capital=30000`);
+  const m=d.metrics||{};
+  const items=[["Trades",m.trade_count],["Win rate",fmt(m.win_rate_pct)+"%"],["Net P&L",fmt(m.net_pnl_points)+" pts"],["Profit factor",m.profit_factor==="inf"?"∞":fmt(m.profit_factor)],["Max drawdown",fmt(m.max_drawdown_pct)+"%"],["Max loss streak",m.max_consecutive_losses]];
+  for(const [label,value] of items){const el=document.createElement("div");el.className="card";el.innerHTML=`<div class="muted">${label}</div><div class="metric">${value??"—"}</div>`;$("backtestmetrics").append(el)}
+  $("backteststatus").textContent=`Source: ${d.data_source} · ${d.data_status} · ${d.mode}`;
+  const note=document.createElement("div");note.className="notice";note.textContent=(d.limitations||[]).join(" ");$("backtesttrades").append(note);
+  for(const t of (d.trades||[]).slice(-10).reverse()){const el=document.createElement("div");el.className="card";el.textContent=`${t.side} · Entry ${fmt(t.entry_price)} → Exit ${fmt(t.exit_price)} · ${t.exit_reason} · P&L ${fmt(t.pnl_points)} points`;$("backtesttrades").append(el)}
+  if(!(d.trades||[]).length)$("backtesttrades").append("No qualifying trades in the available history.");
+ }catch(e){$("backteststatus").textContent=`Backtest unavailable: ${e.message}`;}
+}
+$("runbacktest").onclick=runBacktest;
 $("refresh").onclick=()=>loadMarket().catch(e=>$("market").textContent=e.message);$("analyze").onclick=()=>analyze().catch(e=>$("analysis").textContent=e.message);$("under").onchange=loadTV;$("interval").onchange=loadTV;
 $("calc").onclick=async()=>{try{const d=await api("/api/risk/calculate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({capital:30000,risk_amount:Number($("risk").value),entry:Number($("entry").value),stop:Number($("stop").value),lot_size:Number($("lot").value),reserve:10000})});$("riskout").textContent=`Quantity: ${d.quantity} (${d.lots} lots) · Estimated risk: ₹${fmt(d.estimated_risk)} · Notional: ₹${fmt(d.estimated_notional)}. ${d.warning}`}catch(e){$("riskout").textContent=e.message}};
 

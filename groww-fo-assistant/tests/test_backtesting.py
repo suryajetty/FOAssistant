@@ -3,16 +3,22 @@ import pytest
 from backend.backtesting.engine import run_backtest
 
 
-def candles(count=80):
+def candles(count=90):
     rows = []
     price = 22000.0
     for i in range(count):
-        # A smooth upward series gives the trend indicators time to initialize.
-        price += 12
+        # A repeating pullback followed by a strong continuation creates
+        # momentum swings while retaining an upward drift.
+        phase = i % 12
+        change = 18 if phase < 8 else -5
+        price += change
         rows.append({
-            "time": f"2026-01-01T00:{i:02d}:00Z",
-            "open": price - 2, "high": price + 8,
-            "low": price - 6, "close": price + 4, "volume": 1000,
+            "time": f"2026-01-{1 + i // 48:02d}T{(i // 2) % 24:02d}:{(i % 2) * 30:02d}:00Z",
+            "open": price - 1,
+            "high": price + 10,
+            "low": price - 8,
+            "close": price + 3,
+            "volume": 1000 + (i % 5) * 100,
         })
     return rows
 

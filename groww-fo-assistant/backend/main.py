@@ -252,3 +252,7 @@ def historical_backtest(
         raise HTTPException(400, str(exc))
     except Exception as exc:
         raise HTTPException(502, f"Backtest unavailable: {type(exc).__name__}: {exc}")
+
+
+from backend.market_data.groww_options import router as groww_options_router
+app.include_router(groww_options_router)

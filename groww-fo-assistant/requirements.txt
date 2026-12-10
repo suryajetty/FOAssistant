@@ -6,3 +6,4 @@ numpy>=2.0
 yfinance>=0.2.50
 growwapi>=1.0.0
 pyotp>=2.9.0
+httpx2

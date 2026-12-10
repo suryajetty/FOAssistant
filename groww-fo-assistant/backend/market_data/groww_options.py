@@ -81,7 +81,7 @@ def groww_data_status():
 @router.get("/option-chain")
 def option_chain(
     underlying: str = Query("NIFTY", pattern="^(NIFTY|BANKNIFTY)$"),
-    expiry_date: str = Query(..., pattern=r"^\\d{4}-\\d{2}-\\d{2}$"),
+    expiry_date: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$"),
 ):
     from datetime import date
     try:

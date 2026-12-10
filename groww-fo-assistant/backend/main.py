@@ -1,4 +1,5 @@
 from pathlib import Path
+from dotenv import load_dotenv
 import asyncio
 import math
 from contextlib import suppress
@@ -17,6 +18,7 @@ from backend.agents.workflow import run_workflow
 from backend.paper.engine import init as init_paper, create as paper_create, listing as paper_listing, get as paper_get, journal as paper_journal, fill as paper_fill, close as paper_close, cancel as paper_cancel, process as paper_process, summary as paper_summary
 
 BASE = Path(__file__).resolve().parent.parent
+load_dotenv(BASE / ".env")
 app = FastAPI(title="Free-first F&O Trading Assistant", version="0.2.0")
 app.mount("/static", StaticFiles(directory=BASE / "frontend"), name="static")
 

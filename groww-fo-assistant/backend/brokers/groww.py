@@ -12,6 +12,6 @@ def configuration_status():
         "configured": configured,
         "mode": mode,
         "orders_enabled": False,
-        "message": "Groww SDK credentials are present; connectivity is verified on a market-data request." if configured
+        "message": "Groww SDK credentials are configured; API connectivity has not yet been verified." if configured
                    else "Configure Groww credentials in the backend environment. Never commit real secrets.",
     }

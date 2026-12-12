@@ -96,7 +96,19 @@ def option_chain(
             expiry_date=expiry_date,
         )
     except Exception as exc:
-        raise HTTPException(502, f"Groww option-chain request failed: {type(exc).__name__}.")
+        # Expose only the SDK's documented diagnostic fields; never serialize
+        # exception reprs, request headers, or authentication data.
+        error_code = getattr(exc, "code", None)
+        error_message = getattr(exc, "msg", None)
+        detail = {
+            "message": "Groww option-chain request was rejected.",
+            "exception": type(exc).__name__,
+        }
+        if error_code is not None:
+            detail["groww_code"] = str(error_code)[:80]
+        if error_message:
+            detail["groww_message"] = str(error_message)[:300]
+        raise HTTPException(502, detail)
     strikes = raw.get("strikes") or {}
     rows = []
     for strike, sides in strikes.items():
